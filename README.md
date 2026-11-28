@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 4 identity vertical slice is available: registration, BCrypt credentials, JWT authentication, CUSTOMER/ADMIN authorization, immutable audit records and Testcontainers-backed verification.
+The Day 5 financial core is available: authenticated wallets, immutable balanced journals, double-entry postings, ledger-derived balances, idempotent local deposits and Testcontainers-backed verification.
 
 ## Technology stack
 
@@ -59,6 +59,10 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | POST | `/api/v1/auth/register` | Yes | Register a customer account |
 | POST | `/api/v1/auth/login` | Yes | Issue a JWT access token |
 | GET | `/api/v1/users/me` | No | Current authenticated user |
+| POST | `/api/v1/wallets` | No | Create a wallet for the authenticated user |
+| GET | `/api/v1/wallets` | No | List the authenticated user's wallets |
+| GET | `/api/v1/wallets/{id}` | No | Read an owned wallet |
+| GET | `/api/v1/wallets/{id}/balance` | No | Read a ledger-derived balance |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
