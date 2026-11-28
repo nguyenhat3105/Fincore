@@ -4,6 +4,7 @@ import com.nguyencongnhat.fincore.identity.application.AccountLockedException;
 import com.nguyencongnhat.fincore.identity.application.EmailAlreadyExistsException;
 import com.nguyencongnhat.fincore.identity.application.InvalidCredentialsException;
 import com.nguyencongnhat.fincore.identity.application.UserNotFoundException;
+import com.nguyencongnhat.fincore.shared.api.ApiErrorResponse;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

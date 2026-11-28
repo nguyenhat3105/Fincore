@@ -1,4 +1,4 @@
-package com.nguyencongnhat.fincore.identity.api;
+package com.nguyencongnhat.fincore.shared.api;
 
 import java.time.Instant;
 
