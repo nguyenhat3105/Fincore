@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 5 financial core is available: authenticated wallets, immutable balanced journals, double-entry postings, ledger-derived balances, idempotent local deposits and Testcontainers-backed verification.
+The Day 6 transfer vertical slice is available: authenticated P2P transfers, deterministic account locking, double-spend protection, idempotency fingerprints, transactional outbox records and concurrency verification.
 
 ## Technology stack
 
@@ -63,6 +63,9 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | GET | `/api/v1/wallets` | No | List the authenticated user's wallets |
 | GET | `/api/v1/wallets/{id}` | No | Read an owned wallet |
 | GET | `/api/v1/wallets/{id}/balance` | No | Read a ledger-derived balance |
+| POST | `/api/v1/transfers` | No | Atomically transfer funds between wallets |
+| GET | `/api/v1/transfers/{id}` | No | Read an owned transfer |
+| GET | `/api/v1/transfers` | No | List recent transfers for the authenticated user |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
