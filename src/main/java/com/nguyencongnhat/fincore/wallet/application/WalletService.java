@@ -65,6 +65,12 @@ public class WalletService implements CreateWalletUseCase, GetWalletUseCase {
 
     @Override
     @Transactional(readOnly = true)
+    public Wallet getWallet(UUID walletId) {
+        return wallets.findById(walletId).orElseThrow(WalletNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<WalletView> list(UUID ownerId) {
         return wallets.findAllByOwnerId(ownerId).stream().map(WalletService::toView).toList();
     }

@@ -8,5 +8,7 @@ import java.util.UUID;
 public interface GetWalletUseCase {
     Wallet getOwnedWallet(UUID walletId, UUID ownerId);
 
+    Wallet getWallet(UUID walletId);
+
     List<WalletView> list(UUID ownerId);
 }
