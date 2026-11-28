@@ -42,6 +42,8 @@ jobs:
         run: chmod +x gradlew
 
       - name: Check formatting, architecture and tests
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: "false"
         run: ./gradlew clean check bootJar --no-daemon --console=plain
 
       - name: Upload test report
@@ -49,7 +51,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-report-${{ github.run_number }}
-          path: build/reports/tests/test
+          path: |
+            build/reports/tests/test
+            build/test-results/test
           if-no-files-found: warn
           retention-days: 14
 

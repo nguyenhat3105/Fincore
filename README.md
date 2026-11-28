@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 2 foundation is available: the Spring Boot application, system and health endpoints, baseline security, modular boundaries, shared domain primitives, architecture tests, formatting and coverage reporting.
+The Day 3 foundation is available: modular boundaries, shared domain primitives, PostgreSQL/Flyway, Redis, Kafka, Docker Compose and Testcontainers-backed infrastructure verification.
 
 ## Technology stack
 
@@ -14,22 +14,27 @@ The Day 2 foundation is available: the Spring Boot application, system and healt
 - Spring Web, Validation, Security and Actuator
 - JUnit 5, MockMvc and JaCoCo
 - ArchUnit
+- PostgreSQL, Flyway, Redis and Kafka
+- Testcontainers
 - Spotless
 
 ## Prerequisites
 
 - JDK 21
 - Git
-- Docker Desktop will be required from Day 3
+- Docker Desktop
 
 ## Run locally
 
 ```powershell
+.\scripts\start-infrastructure.ps1
 .\gradlew.bat clean build
 .\gradlew.bat bootRun
 ```
 
 The application starts on `http://localhost:8080` by default. Override the port with `FINCORE_SERVER_PORT`.
+
+Local runtime dependencies are PostgreSQL, Redis and Kafka. Kafka UI is available at `http://localhost:8081`. See the [local infrastructure guide](docs/development/local-infrastructure.md) for ports, environment overrides, Testcontainers and reset instructions.
 
 ## Run verification
 
