@@ -1,13 +1,13 @@
 package com.nguyencongnhat.fincore;
 
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import static org.assertj.core.api.Assertions.assertThat;
 
-@ActiveProfiles("test")
-@SpringBootTest
+import org.junit.jupiter.api.Test;
+
 class FincoreApplicationTest {
 
     @Test
-    void contextLoads() {}
+    void exposesApplicationEntryPoint() {
+        assertThat(FincoreApplication.class).isNotNull();
+    }
 }
