@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 3 foundation is available: modular boundaries, shared domain primitives, PostgreSQL/Flyway, Redis, Kafka, Docker Compose and Testcontainers-backed infrastructure verification.
+The Day 4 identity vertical slice is available: registration, BCrypt credentials, JWT authentication, CUSTOMER/ADMIN authorization, immutable audit records and Testcontainers-backed verification.
 
 ## Technology stack
 
@@ -56,10 +56,13 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | Method | Endpoint | Public | Purpose |
 |---|---|---:|---|
 | GET | `/api/v1/system/info` | Yes | Safe application information |
+| POST | `/api/v1/auth/register` | Yes | Register a customer account |
+| POST | `/api/v1/auth/login` | Yes | Issue a JWT access token |
+| GET | `/api/v1/users/me` | No | Current authenticated user |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
-All other endpoints require authentication. JWT authentication will be introduced with the identity module.
+All other endpoints require a valid Bearer token. Routes below `/api/v1/admin/**` require the `ADMIN` role. See the [identity API guide](docs/development/identity-api.md).
 
 ## Project structure
 

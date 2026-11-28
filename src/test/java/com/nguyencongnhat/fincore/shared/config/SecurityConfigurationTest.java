@@ -26,6 +26,6 @@ class SecurityConfigurationTest {
 
     @Test
     void protectedEndpointRejectsAnonymousUser() throws Exception {
-        mockMvc.perform(get("/api/v1/private-resource")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/private-resource")).andExpect(status().isUnauthorized());
     }
 }
