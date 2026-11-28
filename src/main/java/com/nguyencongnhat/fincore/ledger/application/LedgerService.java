@@ -3,6 +3,7 @@ package com.nguyencongnhat.fincore.ledger.application;
 import com.nguyencongnhat.fincore.audit.application.port.in.RecordAuditUseCase;
 import com.nguyencongnhat.fincore.ledger.application.port.in.GetAccountBalanceUseCase;
 import com.nguyencongnhat.fincore.ledger.application.port.in.PostTestDepositUseCase;
+import com.nguyencongnhat.fincore.ledger.application.port.in.PostTransferUseCase;
 import com.nguyencongnhat.fincore.ledger.application.port.in.ProvisionLedgerAccountUseCase;
 import com.nguyencongnhat.fincore.ledger.application.port.out.LedgerRepository;
 import com.nguyencongnhat.fincore.ledger.domain.JournalEntry;
@@ -20,7 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class LedgerService
-        implements ProvisionLedgerAccountUseCase, PostTestDepositUseCase, GetAccountBalanceUseCase {
+        implements ProvisionLedgerAccountUseCase,
+                PostTestDepositUseCase,
+                GetAccountBalanceUseCase,
+                PostTransferUseCase {
     private final LedgerRepository ledger;
     private final RecordAuditUseCase auditRecorder;
     private final Clock clock;
@@ -103,6 +107,50 @@ public class LedgerService
                 ledger.calculateBalance(account),
                 currency.getCurrencyCode(),
                 Instant.now(clock));
+    }
+
+    @Override
+    @Transactional
+    public TransferPostingView postTransfer(
+            UUID transferId,
+            UUID sourceWalletId,
+            UUID destinationWalletId,
+            long amountMinor,
+            Currency currency) {
+        List<LedgerAccount> accounts =
+                ledger.lockWalletAccounts(sourceWalletId, destinationWalletId, currency);
+        if (accounts.size() != 2) {
+            throw new IllegalStateException("transfer ledger accounts are missing");
+        }
+        LedgerAccount source =
+                accounts.stream()
+                        .filter(account -> sourceWalletId.equals(account.ownerId()))
+                        .findFirst()
+                        .orElseThrow();
+        LedgerAccount destination =
+                accounts.stream()
+                        .filter(account -> destinationWalletId.equals(account.ownerId()))
+                        .findFirst()
+                        .orElseThrow();
+        if (ledger.calculateBalance(source) < amountMinor) {
+            throw new InsufficientFundsException();
+        }
+        Instant now = Instant.now(clock);
+        JournalEntry journal =
+                new JournalEntry(
+                        JournalEntryId.generate(),
+                        "P2P_TRANSFER",
+                        transferId.toString(),
+                        "transfer:" + transferId,
+                        "P2P wallet transfer",
+                        currency,
+                        List.of(
+                                Posting.create(source, PostingDirection.DEBIT, amountMinor, now),
+                                Posting.create(
+                                        destination, PostingDirection.CREDIT, amountMinor, now)),
+                        now,
+                        now);
+        return new TransferPostingView(ledger.saveJournal(journal).id().value());
     }
 
     private static JournalView toView(JournalEntry journal, UUID walletId, long amount) {

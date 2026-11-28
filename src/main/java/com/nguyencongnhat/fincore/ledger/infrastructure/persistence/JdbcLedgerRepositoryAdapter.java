@@ -160,6 +160,21 @@ class JdbcLedgerRepositoryAdapter implements LedgerRepository {
         return balance == null ? 0 : balance;
     }
 
+    @Override
+    public List<LedgerAccount> lockWalletAccounts(
+            UUID firstWalletId, UUID secondWalletId, Currency currency) {
+        return jdbc.query(
+                """
+                select * from fincore.ledger_accounts
+                where owner_type = 'WALLET' and owner_id in (?, ?) and currency = ?
+                order by id for update
+                """,
+                ACCOUNT_MAPPER,
+                firstWalletId,
+                secondWalletId,
+                currency.getCurrencyCode());
+    }
+
     private static final RowMapper<LedgerAccount> ACCOUNT_MAPPER =
             JdbcLedgerRepositoryAdapter::mapAccount;
 
