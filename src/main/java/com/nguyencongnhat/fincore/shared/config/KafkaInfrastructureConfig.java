@@ -1,0 +1,23 @@
+package com.nguyencongnhat.fincore.shared.config;
+
+import org.apache.kafka.clients.admin.NewTopic;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.kafka.config.TopicBuilder;
+
+@Configuration(proxyBeanMethods = false)
+public class KafkaInfrastructureConfig {
+
+    public static final String DOMAIN_EVENTS_TOPIC = "fincore.domain-events";
+    public static final String DOMAIN_EVENTS_DLQ_TOPIC = "fincore.domain-events.dlq";
+
+    @Bean
+    NewTopic domainEventsTopic() {
+        return TopicBuilder.name(DOMAIN_EVENTS_TOPIC).partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic domainEventsDeadLetterTopic() {
+        return TopicBuilder.name(DOMAIN_EVENTS_DLQ_TOPIC).partitions(3).replicas(1).build();
+    }
+}
