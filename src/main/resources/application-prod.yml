@@ -21,3 +21,10 @@ logging:
     root: INFO
     com.nguyencongnhat.fincore: INFO
 
+fincore:
+  security:
+    jwt:
+      issuer: ${FINCORE_JWT_ISSUER}
+      access-token-ttl: ${FINCORE_JWT_ACCESS_TTL:PT15M}
+      secret: ${FINCORE_JWT_SECRET}
+
