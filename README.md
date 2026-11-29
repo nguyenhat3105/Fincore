@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 6 transfer vertical slice is available: authenticated P2P transfers, deterministic account locking, double-spend protection, idempotency fingerprints, transactional outbox records and concurrency verification.
+The Day 7 event-delivery pipeline is available: atomic outbox claiming, Kafka ACK handling, exponential retry, stale-worker recovery, idempotent inbox consumption and delivery metrics.
 
 ## Technology stack
 
@@ -35,6 +35,8 @@ The Day 6 transfer vertical slice is available: authenticated P2P transfers, det
 The application starts on `http://localhost:8080` by default. Override the port with `FINCORE_SERVER_PORT`.
 
 Local runtime dependencies are PostgreSQL, Redis and Kafka. Kafka UI is available at `http://localhost:8081`. See the [local infrastructure guide](docs/development/local-infrastructure.md) for ports, environment overrides, Testcontainers and reset instructions.
+
+Financial integration events use at-least-once delivery through the transactional outbox. See the [outbox delivery guide](docs/development/outbox-delivery.md) for guarantees, configuration and operational recovery.
 
 ## Run verification
 

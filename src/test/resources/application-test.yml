@@ -2,3 +2,7 @@ logging:
   level:
     root: WARN
 
+fincore:
+  outbox:
+    enabled: false
+
