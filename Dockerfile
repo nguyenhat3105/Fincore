@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 FROM eclipse-temurin:21-jdk-alpine AS builder
 
 WORKDIR /workspace
@@ -9,7 +10,12 @@ COPY build.gradle settings.gradle gradle.properties ./
 RUN chmod +x gradlew
 
 COPY src src
-RUN ./gradlew clean bootJar --no-daemon --console=plain
+RUN --mount=type=cache,target=/root/.gradle \
+  sh -c 'for attempt in 1 2 3; do \
+    ./gradlew clean bootJar --no-daemon --console=plain && exit 0; \
+    echo "Gradle dependency resolution failed (attempt ${attempt}/3); retrying"; \
+    sleep $((attempt * 15)); \
+  done; exit 1'
 
 FROM eclipse-temurin:21-jre-alpine AS runtime
 
