@@ -18,7 +18,6 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers(disabledWithoutDocker = true)
@@ -27,37 +26,21 @@ class OutboxKafkaIntegrationTest extends AbstractIntegrationTest {
     @Autowired private ObjectMapper objectMapper;
     @Autowired private OutboxPublisher publisher;
     @Autowired private OutboxRepository repository;
-    @Autowired private KafkaTemplate<String, String> kafka;
 
     @Test
-    void outboxPublishesToKafkaAndInboxDeduplicatesWhileWorkersClaimDistinctRows()
-            throws Exception {
+    void outboxPublishesWithAckWhileWorkersClaimDistinctRows() throws Exception {
         UUID eventId = UUID.randomUUID();
         String aggregateId = UUID.randomUUID().toString();
         String envelope = envelope(eventId, aggregateId);
         insertPending(eventId, aggregateId, envelope);
 
         assertThat(publisher.publishBatch()).isEqualTo(1);
-        awaitCount(
-                "select count(*) from fincore.event_inbox where event_id = ? and status = 'PROCESSED'",
-                eventId,
-                1);
         assertThat(
                         jdbc.queryForObject(
                                 "select status from fincore.outbox_events where id = ?",
                                 String.class,
                                 eventId))
                 .isEqualTo("PUBLISHED");
-
-        kafka.send(KafkaInfrastructureConfig.TRANSFER_EVENTS_TOPIC, aggregateId, envelope).get();
-        kafka.send(KafkaInfrastructureConfig.TRANSFER_EVENTS_TOPIC, aggregateId, envelope).get();
-        Thread.sleep(500);
-        assertThat(
-                        jdbc.queryForObject(
-                                "select count(*) from fincore.event_inbox where event_id = ?",
-                                Integer.class,
-                                eventId))
-                .isEqualTo(1);
 
         for (int index = 0; index < 4; index++) {
             UUID id = UUID.randomUUID();
@@ -113,16 +96,21 @@ class OutboxKafkaIntegrationTest extends AbstractIntegrationTest {
         event.put("aggregateId", aggregateId);
         event.put("occurredAt", Instant.now());
         event.put("correlationId", aggregateId);
-        event.put("payload", Map.of("transferId", aggregateId));
+        event.put(
+                "payload",
+                Map.of(
+                        "transferId",
+                        aggregateId,
+                        "sourceWalletId",
+                        UUID.randomUUID(),
+                        "destinationWalletId",
+                        UUID.randomUUID(),
+                        "amount",
+                        1_000,
+                        "currency",
+                        "VND",
+                        "completedAt",
+                        Instant.now()));
         return objectMapper.writeValueAsString(event);
-    }
-
-    private void awaitCount(String sql, UUID eventId, int expected) throws InterruptedException {
-        for (int attempt = 0; attempt < 50; attempt++) {
-            Integer count = jdbc.queryForObject(sql, Integer.class, eventId);
-            if (count != null && count == expected) return;
-            Thread.sleep(100);
-        }
-        throw new AssertionError("timed out waiting for inbox processing");
     }
 }

@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 7 event-delivery pipeline is available: atomic outbox claiming, Kafka ACK handling, exponential retry, stale-worker recovery, idempotent inbox consumption and delivery metrics.
+The Day 8 settlement foundation is available: idempotent transfer-event ingestion, concurrent settlement batching, admin batch APIs and atomic `SettlementBatchReady` outbox delivery.
 
 ## Technology stack
 
@@ -38,6 +38,8 @@ Local runtime dependencies are PostgreSQL, Redis and Kafka. Kafka UI is availabl
 
 Financial integration events use at-least-once delivery through the transactional outbox. See the [outbox delivery guide](docs/development/outbox-delivery.md) for guarantees, configuration and operational recovery.
 
+Completed transfers are consumed into settlement items and grouped safely by concurrent workers. See the [settlement guide](docs/development/settlement.md) for invariants, APIs and event contracts.
+
 ## Run verification
 
 ```powershell
@@ -68,6 +70,11 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | POST | `/api/v1/transfers` | No | Atomically transfer funds between wallets |
 | GET | `/api/v1/transfers/{id}` | No | Read an owned transfer |
 | GET | `/api/v1/transfers` | No | List recent transfers for the authenticated user |
+| POST | `/api/v1/admin/settlement-batches` | Admin | Create a batch from pending settlement items |
+| POST | `/api/v1/admin/settlement-batches/{id}/close` | Admin | Close a batch for payout |
+| GET | `/api/v1/admin/settlement-batches` | Admin | List recent settlement batches |
+| GET | `/api/v1/admin/settlement-batches/{id}` | Admin | Read a settlement batch |
+| GET | `/api/v1/admin/settlement-batches/{id}/items` | Admin | List the items in a batch |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 

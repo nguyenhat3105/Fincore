@@ -2,6 +2,11 @@ logging:
   level:
     root: WARN
 
+spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+
 fincore:
   outbox:
     enabled: false
