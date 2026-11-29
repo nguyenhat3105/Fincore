@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 9 payout orchestration pipeline is available: idempotent settlement ingestion, non-blocking payout claims, sandbox provider execution, retry/recovery and payout result events.
+The Day 10 reconciliation engine is available: idempotent provider-report import, deterministic payout matching, discrepancy workflow, audit records and reconciliation events.
 
 ## Technology stack
 
@@ -41,6 +41,8 @@ Financial integration events use at-least-once delivery through the transactiona
 Completed transfers are consumed into settlement items and grouped safely by concurrent workers. See the [settlement guide](docs/development/settlement.md) for invariants, APIs and event contracts.
 
 Ready settlement batches are executed through an idempotent payout provider boundary. See the [payout guide](docs/development/payout.md) for state transitions, retry behavior and operational controls.
+
+Provider reports are reconciled against internal payouts without fuzzy matching or automatic financial mutation. See the [reconciliation guide](docs/development/reconciliation.md).
 
 ## Run verification
 
@@ -81,6 +83,10 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | GET | `/api/v1/admin/payouts/{id}` | Admin | Read a payout instruction |
 | GET | `/api/v1/admin/payouts/{id}/attempts` | Admin | Read payout attempt history |
 | POST | `/api/v1/admin/payouts/{id}/retry` | Admin | Retry a failed payout |
+| POST | `/api/v1/admin/reconciliation/reports` | Admin | Import a provider CSV report |
+| POST | `/api/v1/admin/reconciliation/runs` | Admin | Run deterministic payout reconciliation |
+| GET | `/api/v1/admin/reconciliation/runs/{id}/results` | Admin | Read reconciliation results |
+| GET | `/api/v1/admin/reconciliation/discrepancies` | Admin | List reconciliation discrepancies |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
