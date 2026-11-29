@@ -10,4 +10,6 @@ spring:
 fincore:
   outbox:
     enabled: false
+  payout:
+    enabled: false
 

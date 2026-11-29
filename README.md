@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 8 settlement foundation is available: idempotent transfer-event ingestion, concurrent settlement batching, admin batch APIs and atomic `SettlementBatchReady` outbox delivery.
+The Day 9 payout orchestration pipeline is available: idempotent settlement ingestion, non-blocking payout claims, sandbox provider execution, retry/recovery and payout result events.
 
 ## Technology stack
 
@@ -39,6 +39,8 @@ Local runtime dependencies are PostgreSQL, Redis and Kafka. Kafka UI is availabl
 Financial integration events use at-least-once delivery through the transactional outbox. See the [outbox delivery guide](docs/development/outbox-delivery.md) for guarantees, configuration and operational recovery.
 
 Completed transfers are consumed into settlement items and grouped safely by concurrent workers. See the [settlement guide](docs/development/settlement.md) for invariants, APIs and event contracts.
+
+Ready settlement batches are executed through an idempotent payout provider boundary. See the [payout guide](docs/development/payout.md) for state transitions, retry behavior and operational controls.
 
 ## Run verification
 
@@ -75,6 +77,10 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | GET | `/api/v1/admin/settlement-batches` | Admin | List recent settlement batches |
 | GET | `/api/v1/admin/settlement-batches/{id}` | Admin | Read a settlement batch |
 | GET | `/api/v1/admin/settlement-batches/{id}/items` | Admin | List the items in a batch |
+| GET | `/api/v1/admin/payouts` | Admin | List payout instructions |
+| GET | `/api/v1/admin/payouts/{id}` | Admin | Read a payout instruction |
+| GET | `/api/v1/admin/payouts/{id}/attempts` | Admin | Read payout attempt history |
+| POST | `/api/v1/admin/payouts/{id}/retry` | Admin | Retry a failed payout |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
