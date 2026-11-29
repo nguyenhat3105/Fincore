@@ -16,6 +16,9 @@ public class KafkaInfrastructureConfig {
     public static final String SETTLEMENT_EVENTS_DLQ_TOPIC = "fincore.settlement-events.v1.dlq";
     public static final String PAYOUT_EVENTS_TOPIC = "fincore.payout-events.v1";
     public static final String PAYOUT_EVENTS_DLQ_TOPIC = "fincore.payout-events.v1.dlq";
+    public static final String RECONCILIATION_EVENTS_TOPIC = "fincore.reconciliation-events.v1";
+    public static final String RECONCILIATION_EVENTS_DLQ_TOPIC =
+            "fincore.reconciliation-events.v1.dlq";
 
     @Bean
     NewTopic domainEventsTopic() {
@@ -55,5 +58,15 @@ public class KafkaInfrastructureConfig {
     @Bean
     NewTopic payoutEventsDeadLetterTopic() {
         return TopicBuilder.name(PAYOUT_EVENTS_DLQ_TOPIC).partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic reconciliationEventsTopic() {
+        return TopicBuilder.name(RECONCILIATION_EVENTS_TOPIC).partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic reconciliationEventsDeadLetterTopic() {
+        return TopicBuilder.name(RECONCILIATION_EVENTS_DLQ_TOPIC).partitions(3).replicas(1).build();
     }
 }
