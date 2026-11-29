@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.payment.application.port.out.OutboxEventRecorder;
 import com.nguyencongnhat.fincore.payment.domain.Transfer;
+import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
 import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,26 +25,38 @@ class JdbcOutboxEventRecorder implements OutboxEventRecorder {
     @Override
     public void recordTransferCompleted(Transfer transfer) {
         UUID eventId = UUID.randomUUID();
-        Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("eventId", eventId);
-        payload.put("transferId", transfer.id().value());
-        payload.put("sourceWalletId", transfer.sourceWalletId());
-        payload.put("destinationWalletId", transfer.destinationWalletId());
-        payload.put("amount", transfer.amountMinor());
-        payload.put("currency", transfer.currency().getCurrencyCode());
-        payload.put("journalEntryId", transfer.journalEntryId());
-        payload.put("completedAt", transfer.completedAt());
+        Map<String, Object> eventPayload = new LinkedHashMap<>();
+        eventPayload.put("transferId", transfer.id().value());
+        eventPayload.put("sourceWalletId", transfer.sourceWalletId());
+        eventPayload.put("destinationWalletId", transfer.destinationWalletId());
+        eventPayload.put("amount", transfer.amountMinor());
+        eventPayload.put("currency", transfer.currency().getCurrencyCode());
+        eventPayload.put("journalEntryId", transfer.journalEntryId());
+        eventPayload.put("completedAt", transfer.completedAt());
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("eventId", eventId);
+        envelope.put("eventType", "TransferCompleted");
+        envelope.put("eventVersion", 1);
+        envelope.put("aggregateType", "TRANSFER");
+        envelope.put("aggregateId", transfer.id().value());
+        envelope.put("occurredAt", transfer.completedAt());
+        envelope.put("correlationId", transfer.id().value());
+        envelope.put("causationId", null);
+        envelope.put("payload", eventPayload);
         try {
             jdbc.update(
                     """
                     insert into fincore.outbox_events
-                        (id, aggregate_type, aggregate_id, event_type, payload, status, created_at)
-                    values (?, 'TRANSFER', ?, 'TransferCompleted', cast(? as jsonb), 'PENDING', ?)
+                        (id, aggregate_type, aggregate_id, event_type, payload, status, created_at,
+                         topic, partition_key)
+                    values (?, 'TRANSFER', ?, 'TransferCompleted', cast(? as jsonb), 'PENDING', ?, ?, ?)
                     """,
                     eventId,
                     transfer.id().value().toString(),
-                    objectMapper.writeValueAsString(payload),
-                    Timestamp.from(transfer.completedAt()));
+                    objectMapper.writeValueAsString(envelope),
+                    Timestamp.from(transfer.completedAt()),
+                    KafkaInfrastructureConfig.TRANSFER_EVENTS_TOPIC,
+                    transfer.id().value().toString());
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("transfer event serialization failed", exception);
         }
