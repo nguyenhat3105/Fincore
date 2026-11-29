@@ -12,6 +12,8 @@ public class KafkaInfrastructureConfig {
     public static final String DOMAIN_EVENTS_DLQ_TOPIC = "fincore.domain-events.dlq";
     public static final String TRANSFER_EVENTS_TOPIC = "fincore.transfer-events.v1";
     public static final String TRANSFER_EVENTS_DLQ_TOPIC = "fincore.transfer-events.v1.dlq";
+    public static final String SETTLEMENT_EVENTS_TOPIC = "fincore.settlement-events.v1";
+    public static final String SETTLEMENT_EVENTS_DLQ_TOPIC = "fincore.settlement-events.v1.dlq";
 
     @Bean
     NewTopic domainEventsTopic() {
@@ -31,5 +33,15 @@ public class KafkaInfrastructureConfig {
     @Bean
     NewTopic transferEventsDeadLetterTopic() {
         return TopicBuilder.name(TRANSFER_EVENTS_DLQ_TOPIC).partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic settlementEventsTopic() {
+        return TopicBuilder.name(SETTLEMENT_EVENTS_TOPIC).partitions(3).replicas(1).build();
+    }
+
+    @Bean
+    NewTopic settlementEventsDeadLetterTopic() {
+        return TopicBuilder.name(SETTLEMENT_EVENTS_DLQ_TOPIC).partitions(3).replicas(1).build();
     }
 }
