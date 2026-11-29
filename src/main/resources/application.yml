@@ -65,6 +65,15 @@ fincore:
     processing-timeout: ${FINCORE_OUTBOX_PROCESSING_TIMEOUT:PT2M}
     initial-backoff: ${FINCORE_OUTBOX_INITIAL_BACKOFF:PT2S}
     max-backoff: ${FINCORE_OUTBOX_MAX_BACKOFF:PT5M}
+  payout:
+    enabled: ${FINCORE_PAYOUT_ENABLED:true}
+    batch-size: ${FINCORE_PAYOUT_BATCH_SIZE:20}
+    poll-interval: ${FINCORE_PAYOUT_POLL_INTERVAL:PT2S}
+    processing-timeout: ${FINCORE_PAYOUT_PROCESSING_TIMEOUT:PT2M}
+    max-attempts: ${FINCORE_PAYOUT_MAX_ATTEMPTS:5}
+    initial-backoff: ${FINCORE_PAYOUT_INITIAL_BACKOFF:PT5S}
+    max-backoff: ${FINCORE_PAYOUT_MAX_BACKOFF:PT10M}
+    provider: ${FINCORE_PAYOUT_PROVIDER:sandbox}
   security:
     jwt:
       issuer: ${FINCORE_JWT_ISSUER:fincore}
