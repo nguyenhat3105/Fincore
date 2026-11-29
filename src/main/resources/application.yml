@@ -23,6 +23,9 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      properties:
+        enable.idempotence: true
     consumer:
       enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
@@ -54,6 +57,14 @@ info:
     version: 0.1.0
 
 fincore:
+  outbox:
+    enabled: ${FINCORE_OUTBOX_ENABLED:true}
+    batch-size: ${FINCORE_OUTBOX_BATCH_SIZE:50}
+    poll-interval: ${FINCORE_OUTBOX_POLL_INTERVAL:PT1S}
+    max-attempts: ${FINCORE_OUTBOX_MAX_ATTEMPTS:8}
+    processing-timeout: ${FINCORE_OUTBOX_PROCESSING_TIMEOUT:PT2M}
+    initial-backoff: ${FINCORE_OUTBOX_INITIAL_BACKOFF:PT2S}
+    max-backoff: ${FINCORE_OUTBOX_MAX_BACKOFF:PT5M}
   security:
     jwt:
       issuer: ${FINCORE_JWT_ISSUER:fincore}
