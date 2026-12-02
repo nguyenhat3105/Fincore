@@ -12,4 +12,7 @@ fincore:
     enabled: false
   payout:
     enabled: false
+  webhook:
+    enabled: false
+    allow-private-addresses: true
 

@@ -74,6 +74,18 @@ fincore:
     initial-backoff: ${FINCORE_PAYOUT_INITIAL_BACKOFF:PT5S}
     max-backoff: ${FINCORE_PAYOUT_MAX_BACKOFF:PT10M}
     provider: ${FINCORE_PAYOUT_PROVIDER:sandbox}
+  webhook:
+    enabled: ${FINCORE_WEBHOOK_ENABLED:true}
+    batch-size: ${FINCORE_WEBHOOK_BATCH_SIZE:50}
+    poll-interval: ${FINCORE_WEBHOOK_POLL_INTERVAL:PT2S}
+    processing-timeout: ${FINCORE_WEBHOOK_PROCESSING_TIMEOUT:PT2M}
+    max-attempts: ${FINCORE_WEBHOOK_MAX_ATTEMPTS:8}
+    connect-timeout: ${FINCORE_WEBHOOK_CONNECT_TIMEOUT:PT3S}
+    request-timeout: ${FINCORE_WEBHOOK_REQUEST_TIMEOUT:PT10S}
+    initial-backoff: ${FINCORE_WEBHOOK_INITIAL_BACKOFF:PT10S}
+    max-backoff: ${FINCORE_WEBHOOK_MAX_BACKOFF:PT8H}
+    allow-private-addresses: ${FINCORE_WEBHOOK_ALLOW_PRIVATE:false}
+    encryption-key: ${FINCORE_WEBHOOK_ENCRYPTION_KEY:local-webhook-encryption-key-change-me}
   security:
     jwt:
       issuer: ${FINCORE_JWT_ISSUER:fincore}
