@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 10 reconciliation engine is available: idempotent provider-report import, deterministic payout matching, discrepancy workflow, audit records and reconciliation events.
+The Day 11 webhook pipeline is available: encrypted subscription secrets, multi-topic event routing, HMAC-signed HTTP delivery, retry/recovery and SSRF controls.
 
 ## Technology stack
 
@@ -43,6 +43,8 @@ Completed transfers are consumed into settlement items and grouped safely by con
 Ready settlement batches are executed through an idempotent payout provider boundary. See the [payout guide](docs/development/payout.md) for state transitions, retry behavior and operational controls.
 
 Provider reports are reconciled against internal payouts without fuzzy matching or automatic financial mutation. See the [reconciliation guide](docs/development/reconciliation.md).
+
+Supported integration events can be delivered to merchant endpoints with a replay-resistant HMAC signature. See the [webhook guide](docs/development/webhooks.md).
 
 ## Run verification
 
@@ -87,6 +89,11 @@ See the [Git workflow](docs/development/git-workflow.md) for branch, commit and 
 | POST | `/api/v1/admin/reconciliation/runs` | Admin | Run deterministic payout reconciliation |
 | GET | `/api/v1/admin/reconciliation/runs/{id}/results` | Admin | Read reconciliation results |
 | GET | `/api/v1/admin/reconciliation/discrepancies` | Admin | List reconciliation discrepancies |
+| POST | `/api/v1/admin/webhook-subscriptions` | Admin | Create a signed webhook subscription |
+| GET | `/api/v1/admin/webhook-subscriptions` | Admin | List webhook subscriptions |
+| POST | `/api/v1/admin/webhook-subscriptions/{id}/pause` | Admin | Pause a subscription |
+| POST | `/api/v1/admin/webhook-subscriptions/{id}/resume` | Admin | Resume a subscription |
+| GET | `/api/v1/admin/webhook-deliveries` | Admin | List webhook deliveries |
 | GET | `/actuator/health` | Yes | Application health |
 | GET | `/actuator/info` | Yes | Actuator application information |
 
