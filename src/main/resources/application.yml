@@ -86,6 +86,28 @@ fincore:
     max-backoff: ${FINCORE_WEBHOOK_MAX_BACKOFF:PT8H}
     allow-private-addresses: ${FINCORE_WEBHOOK_ALLOW_PRIVATE:false}
     encryption-key: ${FINCORE_WEBHOOK_ENCRYPTION_KEY:local-webhook-encryption-key-change-me}
+  rate-limit:
+    enabled: ${FINCORE_RATE_LIMIT_ENABLED:true}
+    key-prefix: ${FINCORE_RATE_LIMIT_KEY_PREFIX:fincore:ratelimit}
+    trust-forwarded-for: ${FINCORE_RATE_LIMIT_TRUST_FORWARDED_FOR:false}
+    login:
+      requests: ${FINCORE_RATE_LIMIT_LOGIN_REQUESTS:5}
+      window: ${FINCORE_RATE_LIMIT_LOGIN_WINDOW:PT1M}
+    register:
+      requests: ${FINCORE_RATE_LIMIT_REGISTER_REQUESTS:5}
+      window: ${FINCORE_RATE_LIMIT_REGISTER_WINDOW:PT10M}
+    transfer:
+      requests: ${FINCORE_RATE_LIMIT_TRANSFER_REQUESTS:20}
+      window: ${FINCORE_RATE_LIMIT_TRANSFER_WINDOW:PT1M}
+    test-deposit:
+      requests: ${FINCORE_RATE_LIMIT_TEST_DEPOSIT_REQUESTS:10}
+      window: ${FINCORE_RATE_LIMIT_TEST_DEPOSIT_WINDOW:PT1M}
+    admin:
+      requests: ${FINCORE_RATE_LIMIT_ADMIN_REQUESTS:30}
+      window: ${FINCORE_RATE_LIMIT_ADMIN_WINDOW:PT1M}
+    authenticated-read:
+      requests: ${FINCORE_RATE_LIMIT_AUTHENTICATED_READ_REQUESTS:120}
+      window: ${FINCORE_RATE_LIMIT_AUTHENTICATED_READ_WINDOW:PT1M}
   security:
     jwt:
       issuer: ${FINCORE_JWT_ISSUER:fincore}

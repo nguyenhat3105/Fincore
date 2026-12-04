@@ -15,4 +15,6 @@ fincore:
   webhook:
     enabled: false
     allow-private-addresses: true
+  rate-limit:
+    enabled: false
 
