@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-The Day 11 webhook pipeline is available: encrypted subscription secrets, multi-topic event routing, HMAC-signed HTTP delivery, retry/recovery and SSRF controls.
+Day 12 adds distributed Redis rate limiting for authentication, transfers, deposits, admin operations and authenticated reads, including atomic quotas, standard `429` responses, safe client identities and explicit Redis failure modes.
 
 ## Technology stack
 
@@ -45,6 +45,8 @@ Ready settlement batches are executed through an idempotent payout provider boun
 Provider reports are reconciled against internal payouts without fuzzy matching or automatic financial mutation. See the [reconciliation guide](docs/development/reconciliation.md).
 
 Supported integration events can be delivered to merchant endpoints with a replay-resistant HMAC signature. See the [webhook guide](docs/development/webhooks.md).
+
+Public and authenticated APIs share multi-instance Redis quotas without storing raw client identities. See the [rate-limiting guide](docs/development/rate-limiting.md).
 
 ## Run verification
 
