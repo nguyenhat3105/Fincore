@@ -41,6 +41,9 @@ jobs:
       - name: Grant Gradle Wrapper execute permission
         run: chmod +x gradlew
 
+      - name: Validate performance smoke script
+        run: node --check performance/smoke-test.js
+
       - name: Check formatting, architecture and tests
         env:
           TESTCONTAINERS_RYUK_DISABLED: "false"

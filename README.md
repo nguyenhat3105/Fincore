@@ -4,7 +4,7 @@ FINCORE is a portfolio-grade digital wallet and payment settlement platform. The
 
 ## Current status
 
-Day 12 adds distributed Redis rate limiting for authentication, transfers, deposits, admin operations and authenticated reads, including atomic quotas, standard `429` responses, safe client identities and explicit Redis failure modes.
+Day 13 adds secured Prometheus metrics, validated correlation IDs, structured production logs, cached workflow backlog gauges and a repeatable k6 performance baseline.
 
 ## Technology stack
 
@@ -47,6 +47,8 @@ Provider reports are reconciled against internal payouts without fuzzy matching 
 Supported integration events can be delivered to merchant endpoints with a replay-resistant HMAC signature. See the [webhook guide](docs/development/webhooks.md).
 
 Public and authenticated APIs share multi-instance Redis quotas without storing raw client identities. See the [rate-limiting guide](docs/development/rate-limiting.md).
+
+Prometheus metrics, correlation rules, safe logging and initial engineering objectives are documented in the [observability guide](docs/development/observability.md). The repeatable load baseline is described in the [performance testing guide](docs/development/performance-testing.md).
 
 ## Run verification
 
