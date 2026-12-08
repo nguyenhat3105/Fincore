@@ -12,6 +12,9 @@ import com.nguyencongnhat.fincore.payment.domain.Transfer;
 import com.nguyencongnhat.fincore.wallet.application.port.in.GetWalletUseCase;
 import com.nguyencongnhat.fincore.wallet.domain.Wallet;
 import com.nguyencongnhat.fincore.wallet.domain.WalletStatus;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -32,6 +35,9 @@ public class TransferService implements CreateTransferUseCase, GetTransferUseCas
     private final OutboxEventRecorder outbox;
     private final RecordAuditUseCase audit;
     private final Clock clock;
+    private final Counter completed;
+    private final Counter failed;
+    private final Timer duration;
 
     public TransferService(
             TransferRepository transfers,
@@ -39,18 +45,36 @@ public class TransferService implements CreateTransferUseCase, GetTransferUseCas
             PostTransferUseCase ledger,
             OutboxEventRecorder outbox,
             RecordAuditUseCase audit,
-            Clock clock) {
+            Clock clock,
+            MeterRegistry registry) {
         this.transfers = transfers;
         this.wallets = wallets;
         this.ledger = ledger;
         this.outbox = outbox;
         this.audit = audit;
         this.clock = clock;
+        this.completed = registry.counter("fincore.transfer.completed");
+        this.failed = registry.counter("fincore.transfer.failed");
+        this.duration = registry.timer("fincore.transfer.duration");
     }
 
     @Override
     @Transactional
     public TransferView create(CreateTransferCommand command) {
+        Timer.Sample sample = Timer.start();
+        try {
+            TransferView result = createTransfer(command);
+            completed.increment();
+            return result;
+        } catch (RuntimeException exception) {
+            failed.increment();
+            throw exception;
+        } finally {
+            sample.stop(duration);
+        }
+    }
+
+    private TransferView createTransfer(CreateTransferCommand command) {
         Currency currency = Currency.getInstance(command.currency().strip().toUpperCase());
         String fingerprint = fingerprint(command, currency);
         Transfer existing =
