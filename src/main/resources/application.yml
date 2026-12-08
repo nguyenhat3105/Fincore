@@ -41,7 +41,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus
   endpoint:
     health:
       show-details: never
@@ -50,6 +50,21 @@ management:
       enabled: true
     redis:
       enabled: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${FINCORE_ENVIRONMENT:local}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+        fincore.transfer.duration: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+        fincore.transfer.duration: 0.5,0.95,0.99
 
 info:
   app:
@@ -57,6 +72,9 @@ info:
     version: 0.1.0
 
 fincore:
+  observability:
+    backlog-refresh-interval: ${FINCORE_METRICS_BACKLOG_REFRESH_INTERVAL:PT10S}
+    backlog-refresh-initial-delay: ${FINCORE_METRICS_BACKLOG_INITIAL_DELAY:PT5S}
   outbox:
     enabled: ${FINCORE_OUTBOX_ENABLED:true}
     batch-size: ${FINCORE_OUTBOX_BATCH_SIZE:50}
