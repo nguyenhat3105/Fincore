@@ -63,6 +63,8 @@ Coverage reports are written to `build/reports/jacoco/test/html/index.html`.
 
 Every push and pull request runs formatting checks, compilation, unit tests, ArchUnit rules, coverage generation and JAR packaging. Successful `main` and `v*` builds publish a non-root container image to GitHub Container Registry after independently verifying the release candidate.
 
+AWS staging is defined as Terraform modules with GitHub OIDC plan and guarded ECS deployment workflows. No cloud resources are created automatically. See the [AWS staging runbook](docs/deployment/aws-staging.md) and [security model](docs/deployment/aws-security.md).
+
 See the [Git workflow](docs/development/git-workflow.md) for branch, commit and pull-request conventions.
 
 ## Available endpoints
