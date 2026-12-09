@@ -1,0 +1,38 @@
+name: Terraform check
+
+on:
+  push:
+    paths:
+      - "deploy/aws/**"
+      - ".github/workflows/terraform-*.yml"
+  pull_request:
+    paths:
+      - "deploy/aws/**"
+      - ".github/workflows/terraform-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.10.5"
+      - name: Check formatting
+        run: terraform -chdir=deploy/aws fmt -check -recursive
+      - name: Initialize without remote state
+        run: terraform -chdir=deploy/aws init -backend=false -input=false
+      - name: Validate configuration
+        run: terraform -chdir=deploy/aws validate
+      - name: Scan infrastructure configuration
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: deploy/aws/modules
+          severity: HIGH,CRITICAL
+          exit-code: "1"
