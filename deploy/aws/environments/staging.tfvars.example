@@ -1,0 +1,11 @@
+aws_region          = "ap-southeast-1"
+environment         = "staging"
+vpc_cidr            = "10.40.0.0/16"
+desired_count       = 1
+deletion_protection = true
+
+# Always deploy an immutable sha-* ECR tag or image digest.
+image_uri = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/fincore-staging:sha-replace-me"
+
+# Set after an ACM certificate and DNS name are available.
+certificate_arn = "arn:aws:acm:ap-southeast-1:123456789012:certificate/replace-me"
