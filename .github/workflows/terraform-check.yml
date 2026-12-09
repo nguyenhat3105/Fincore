@@ -30,9 +30,8 @@ jobs:
       - name: Validate configuration
         run: terraform -chdir=deploy/aws validate
       - name: Scan infrastructure configuration
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: deploy/aws/modules
-          severity: HIGH,CRITICAL
-          exit-code: "1"
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE:/workspace"
+          aquasec/trivy@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+          config --severity HIGH,CRITICAL --exit-code 1 /workspace/deploy/aws/modules
