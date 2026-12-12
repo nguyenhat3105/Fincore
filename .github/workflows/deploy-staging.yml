@@ -9,17 +9,32 @@ on:
         type: string
 
 permissions:
+  actions: read
   contents: read
   id-token: write
 
+concurrency:
+  group: fincore-staging
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    if: ${{ inputs.confirm == 'deploy-staging' }}
+    if: ${{ inputs.confirm == 'deploy-staging' && github.ref == 'refs/heads/main' }}
     environment: staging
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Require a successful CI run for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          conclusion="$(gh api "/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&status=completed" \
+            --jq '[.workflow_runs[] | select(.name == "CI")][0].conclusion // "missing"')"
+          test "$conclusion" = "success" || {
+            echo "CI must be successful for $GITHUB_SHA; found: $conclusion" >&2
+            exit 1
+          }
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -27,16 +42,59 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
-      - name: Build and push immutable image
+      - name: Build and push immutable image when absent
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           REPOSITORY: ${{ vars.AWS_ECR_REPOSITORY }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
-          docker build -t "$REGISTRY/$REPOSITORY:$IMAGE_TAG" .
-          docker push "$REGISTRY/$REPOSITORY:$IMAGE_TAG"
           echo "IMAGE_URI=$REGISTRY/$REPOSITORY:$IMAGE_TAG" >> "$GITHUB_ENV"
-      - name: Download active task definition
+          if aws ecr describe-images --repository-name "$REPOSITORY" --image-ids "imageTag=$IMAGE_TAG" >/dev/null 2>&1; then
+            echo "Reusing existing immutable image $IMAGE_TAG"
+          else
+            docker build -t "$REGISTRY/$REPOSITORY:$IMAGE_TAG" .
+            docker push "$REGISTRY/$REPOSITORY:$IMAGE_TAG"
+          fi
+      - name: Register migration task revision
+        env:
+          MIGRATION_FAMILY: ${{ vars.AWS_ECS_MIGRATION_TASK_FAMILY }}
+        run: |
+          aws ecs describe-task-definition --task-definition "$MIGRATION_FAMILY" --query taskDefinition > migration-task.json
+          jq --arg image "$IMAGE_URI" '
+            .containerDefinitions |= map(if .name == "fincore-migration" then .image = $image else . end)
+            | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+          ' migration-task.json > migration-task-rendered.json
+          migration_arn="$(aws ecs register-task-definition \
+            --cli-input-json file://migration-task-rendered.json \
+            --query taskDefinition.taskDefinitionArn --output text)"
+          echo "MIGRATION_TASK_ARN=$migration_arn" >> "$GITHUB_ENV"
+      - name: Run database migration gate
+        env:
+          CLUSTER: ${{ vars.AWS_ECS_CLUSTER }}
+          SUBNETS: ${{ vars.AWS_APPLICATION_SUBNET_IDS }}
+          SECURITY_GROUP: ${{ vars.AWS_ECS_SECURITY_GROUP_ID }}
+        run: |
+          network="awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SECURITY_GROUP],assignPublicIp=DISABLED}"
+          task_arn="$(aws ecs run-task \
+            --cluster "$CLUSTER" \
+            --task-definition "$MIGRATION_TASK_ARN" \
+            --launch-type FARGATE \
+            --network-configuration "$network" \
+            --started-by "github-${GITHUB_RUN_ID}" \
+            --query 'tasks[0].taskArn' --output text)"
+          test -n "$task_arn" && test "$task_arn" != "None" || {
+            echo "ECS did not start the migration task" >&2
+            exit 1
+          }
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task_arn"
+          exit_code="$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
+            --query "tasks[0].containers[?name=='fincore-migration'].exitCode | [0]" --output text)"
+          if [[ "$exit_code" != "0" ]]; then
+            aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task_arn" \
+              --query 'tasks[0].{stoppedReason:stoppedReason,containers:containers[].{name:name,reason:reason,exitCode:exitCode}}'
+            exit 1
+          fi
+      - name: Download active application task definition
         run: >-
           aws ecs describe-task-definition
           --task-definition "${{ vars.AWS_ECS_TASK_FAMILY }}"
@@ -47,11 +105,24 @@ jobs:
           task-definition: task-definition.json
           container-name: fincore
           image: ${{ env.IMAGE_URI }}
-      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+      - name: Deploy application service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.render.outputs.task-definition }}
           service: ${{ vars.AWS_ECS_SERVICE }}
           cluster: ${{ vars.AWS_ECS_CLUSTER }}
           wait-for-service-stability: true
-      - name: Verify public health endpoint
-        run: curl --fail --retry 6 --retry-delay 10 "${{ vars.FINCORE_STAGING_URL }}/actuator/health"
+      - name: Run authenticated API smoke test
+        env:
+          FINCORE_BASE_URL: ${{ vars.FINCORE_STAGING_URL }}
+        run: bash scripts/smoke-test.sh
+      - name: Deployment summary
+        if: success()
+        run: |
+          {
+            echo "## FINCORE staging deployed"
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Image: \`$IMAGE_URI\`"
+            echo "- Migration task: \`$MIGRATION_TASK_ARN\`"
+            echo "- Health and authenticated wallet smoke tests: passed"
+          } >> "$GITHUB_STEP_SUMMARY"
