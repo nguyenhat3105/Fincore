@@ -20,7 +20,7 @@ Record the state bucket and the two GitHub role ARNs from the outputs. Bootstrap
 
 Create a protected GitHub Environment named `staging`, then set:
 
-- Variables: `AWS_REGION`, `TF_STATE_BUCKET`, `AWS_TERRAFORM_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `AWS_ECR_REPOSITORY`, `AWS_ECS_CLUSTER`, `AWS_ECS_SERVICE`, `AWS_ECS_TASK_FAMILY`, `FINCORE_STAGING_URL`.
+- Variables: `AWS_REGION`, `TF_STATE_BUCKET`, `AWS_TERRAFORM_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `AWS_ECR_REPOSITORY`, `AWS_ECS_CLUSTER`, `AWS_ECS_SERVICE`, `AWS_ECS_TASK_FAMILY`, `AWS_ECS_MIGRATION_TASK_FAMILY`, `AWS_APPLICATION_SUBNET_IDS`, `AWS_ECS_SECURITY_GROUP_ID`, `FINCORE_STAGING_URL`.
 - Environment protection: required reviewer for deployment.
 
 Copy `backend.hcl.example` and `environments/staging.tfvars.example` outside version control, fill them in, then review locally:
@@ -30,6 +30,6 @@ terraform init -backend-config=backend.hcl
 terraform plan -var-file=environments/staging.tfvars
 ```
 
-The `Terraform plan` workflow performs the same review through GitHub OIDC. It never applies changes. `Deploy staging` only updates an already-provisioned ECS service and requires the exact confirmation `deploy-staging`.
+The `Terraform plan` workflow performs the same review through GitHub OIDC. It never applies changes. `Deploy staging` requires the exact confirmation `deploy-staging`, runs the one-shot migration task, updates an already-provisioned ECS service and performs authenticated smoke tests.
 
 See the [staging runbook](../../docs/deployment/aws-staging.md) and [security model](../../docs/deployment/aws-security.md).

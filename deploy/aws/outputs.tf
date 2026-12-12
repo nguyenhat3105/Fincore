@@ -14,6 +14,18 @@ output "ecs_service_name" {
   value = module.service.ecs_service_name
 }
 
+output "migration_task_family" {
+  value = module.service.migration_task_family
+}
+
+output "application_subnet_ids" {
+  value = module.network.application_subnet_ids
+}
+
+output "ecs_security_group_id" {
+  value = module.security.ecs_security_group_id
+}
+
 output "database_secret_arn" {
   value     = module.data.database_secret_arn
   sensitive = true

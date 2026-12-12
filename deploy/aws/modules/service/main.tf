@@ -167,9 +167,11 @@ resource "aws_ecs_task_definition" "this" {
     essential              = true
     user                   = "fincore"
     readonlyRootFilesystem = true
+    mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }]
     portMappings           = [{ containerPort = 8080, hostPort = 8080, protocol = "tcp" }]
     environment = [
       { name = "SPRING_PROFILES_ACTIVE", value = "prod" },
+      { name = "SPRING_FLYWAY_ENABLED", value = "false" },
       { name = "FINCORE_ENVIRONMENT", value = "staging" },
       { name = "FINCORE_DB_URL", value = "jdbc:postgresql://${var.database_host}:${var.database_port}/fincore?sslmode=require" },
       { name = "FINCORE_REDIS_HOST", value = var.redis_host },
@@ -201,6 +203,50 @@ resource "aws_ecs_task_definition" "this" {
       startPeriod = 60
     }
   }])
+
+  volume { name = "tmp" }
+}
+
+resource "aws_ecs_task_definition" "migration" {
+  family                   = "${var.name}-migration"
+  requires_compatibilities = ["FARGATE"]
+  network_mode             = "awsvpc"
+  cpu                      = 256
+  memory                   = 512
+  execution_role_arn       = aws_iam_role.execution.arn
+
+  container_definitions = jsonencode([{
+    name                   = "fincore-migration"
+    image                  = var.image_uri
+    essential              = true
+    user                   = "fincore"
+    readonlyRootFilesystem = true
+    mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }]
+    command = [
+      "java",
+      "-Dloader.main=com.nguyencongnhat.fincore.migration.DatabaseMigrationApplication",
+      "-cp",
+      "/app/app.jar",
+      "org.springframework.boot.loader.launch.PropertiesLauncher"
+    ]
+    environment = [
+      { name = "FINCORE_DB_URL", value = "jdbc:postgresql://${var.database_host}:${var.database_port}/fincore?sslmode=require" }
+    ]
+    secrets = [
+      { name = "FINCORE_DB_USERNAME", valueFrom = "${var.database_secret_arn}:username::" },
+      { name = "FINCORE_DB_PASSWORD", valueFrom = "${var.database_secret_arn}:password::" }
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.this.name
+        awslogs-region        = var.aws_region
+        awslogs-stream-prefix = "migration"
+      }
+    }
+  }])
+
+  volume { name = "tmp" }
 }
 
 resource "aws_ecs_service" "this" {
