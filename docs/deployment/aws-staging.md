@@ -5,10 +5,11 @@
 1. Merge a green commit to `main`.
 2. Run `Terraform plan` and inspect the saved plan; infrastructure changes require a separate, approved local apply.
 3. Run `Deploy staging`, enter `deploy-staging`, and approve the protected `staging` environment.
-4. The workflow builds `sha-<commit>`, pushes it to ECR, creates an immutable ECS task revision, waits for service stability, then checks `/actuator/health`.
-5. ECS deployment circuit breaker automatically rolls back a failed rollout.
+4. The workflow verifies that CI passed for the selected `main` commit, builds `sha-<commit>` when absent, runs a one-shot migration task and deploys only if migration succeeds.
+5. It waits for service stability, then runs health and authenticated wallet smoke tests.
+6. ECS deployment circuit breaker automatically rolls back a failed rollout.
 
-The application runs with `SPRING_PROFILES_ACTIVE=prod`. Database traffic requires TLS, Redis uses TLS and an auth token, and Kafka uses MSK IAM over SASL/TLS. Flyway currently runs when the single desired task starts. Before scaling beyond one task, move migrations to a one-off ECS task executed before the service rollout.
+The application runs with `SPRING_PROFILES_ACTIVE=prod`. Database traffic requires TLS, Redis uses TLS and an auth token, and Kafka uses MSK IAM over SASL/TLS. Flyway is disabled in the long-running service and runs only through the one-shot ECS migration task before rollout.
 
 ## HTTPS and DNS
 
@@ -19,6 +20,8 @@ The staging template requires an ACM certificate. Route DNS to the ALB and confi
 - Application: select the previous ECS task definition revision and force a new deployment.
 - Infrastructure: revert the Terraform commit, review a new plan, then apply with approval.
 - Database: schema changes must remain backward compatible; restore from RDS backup only as an incident operation.
+
+See [smoke testing](smoke-testing.md) and [incident response](incident-response.md) for executable verification and rollback procedures.
 
 ## Destruction
 
