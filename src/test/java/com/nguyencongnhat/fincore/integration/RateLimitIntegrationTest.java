@@ -25,7 +25,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
             "fincore.rate-limit.enabled=true",
             "fincore.rate-limit.key-prefix=fincore:test:ratelimit",
             "fincore.rate-limit.login.requests=2",
-            "fincore.rate-limit.login.window=PT1M",
+            "fincore.rate-limit.login.window=PT10M",
             "fincore.rate-limit.transfer.requests=7",
             "fincore.rate-limit.transfer.window=PT1M"
         })
