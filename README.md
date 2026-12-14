@@ -65,6 +65,8 @@ Every push and pull request runs formatting checks, compilation, unit tests, Arc
 
 AWS staging is defined as Terraform modules with GitHub OIDC plan and guarded ECS deployment workflows. No cloud resources are created automatically. See the [AWS staging runbook](docs/deployment/aws-staging.md) and [security model](docs/deployment/aws-security.md).
 
+Without an AWS account, the same migration and release contract can be exercised with the isolated [local staging environment](docs/deployment/local-staging.md), including PostgreSQL, Redis, Kafka, Prometheus, Grafana and authenticated smoke tests.
+
 See the [Git workflow](docs/development/git-workflow.md) for branch, commit and pull-request conventions.
 
 ## Available endpoints
