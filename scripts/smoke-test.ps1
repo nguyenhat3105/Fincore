@@ -23,7 +23,12 @@ function Invoke-FincoreRequest {
     }
     $response = Invoke-WebRequest @parameters
     if (-not $response.Headers['X-Correlation-ID']) { throw "$Path omitted X-Correlation-ID" }
-    return $response.Content | ConvertFrom-Json
+    $content = if ($response.Content -is [byte[]]) {
+        [System.Text.Encoding]::UTF8.GetString($response.Content)
+    } else {
+        [string]$response.Content
+    }
+    return $content | ConvertFrom-Json
 }
 
 $health = Invoke-FincoreRequest GET '/actuator/health'

@@ -1,0 +1,85 @@
+name: Local staging
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "compose.staging.yml"
+      - ".env.staging.example"
+      - "deploy/local-staging/**"
+      - "scripts/*local-staging.ps1"
+      - "scripts/smoke-test.*"
+      - ".github/workflows/local-staging.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "compose.staging.yml"
+      - ".env.staging.example"
+      - "deploy/local-staging/**"
+      - "scripts/*local-staging.ps1"
+      - "scripts/smoke-test.*"
+      - ".github/workflows/local-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-staging-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.staging.yml
+      ENV_FILE: .env.staging.example
+      FINCORE_IMAGE: fincore:local-staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose model
+        run: docker compose --env-file "$ENV_FILE" config --quiet
+      - name: Build immutable candidate
+        run: docker build -t "$FINCORE_IMAGE" .
+      - name: Start private dependencies
+        run: docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 240 postgres redis kafka
+      - name: Run migration gate
+        run: docker compose --env-file "$ENV_FILE" run --rm migration
+      - name: Start FINCORE
+        run: docker compose --env-file "$ENV_FILE" up -d --no-deps fincore
+      - name: Wait for application health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health | jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Run authenticated smoke test
+        env:
+          FINCORE_BASE_URL: http://127.0.0.1:18080
+        run: bash scripts/smoke-test.sh
+      - name: Start and verify observability
+        run: |
+          docker compose --env-file "$ENV_FILE" up -d --no-deps prometheus grafana
+          for attempt in $(seq 1 30); do
+            target="$(curl --silent http://127.0.0.1:19090/api/v1/targets | jq -r '.data.activeTargets[]? | select(.labels.job == "fincore") | .health')"
+            grafana="$(curl --silent http://127.0.0.1:13000/api/health | jq -r '.database // empty')"
+            if [[ "$target" == "up" && "$grafana" == "ok" ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Collect container logs
+        if: failure()
+        run: docker compose --env-file "$ENV_FILE" logs --no-color --tail 300
+      - name: Stop local staging
+        if: always()
+        run: docker compose --env-file "$ENV_FILE" down --volumes --remove-orphans
