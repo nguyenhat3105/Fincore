@@ -24,3 +24,5 @@ Run the smoke test again after rollback. Application rollback does not roll back
 ## Data recovery
 
 Database restoration is an incident operation, not an application rollback. Preserve evidence, identify an RDS recovery point, restore to a new instance, validate it, and switch traffic only after explicit approval. Never destroy the original database during diagnosis.
+
+Use the [backup and restore runbook](backup-restore.md) for the local recovery drill, integrity contract and production recovery checklist.

@@ -67,6 +67,8 @@ AWS staging is defined as Terraform modules with GitHub OIDC plan and guarded EC
 
 Without an AWS account, the same migration and release contract can be exercised with the isolated [local staging environment](docs/deployment/local-staging.md), including PostgreSQL, Redis, Kafka, Prometheus, Grafana and authenticated smoke tests.
 
+The [backup and restore runbook](docs/deployment/backup-restore.md) exercises checksum-protected PostgreSQL recovery and financial integrity verification without overwriting the source database.
+
 See the [Git workflow](docs/development/git-workflow.md) for branch, commit and pull-request conventions.
 
 ## Available endpoints

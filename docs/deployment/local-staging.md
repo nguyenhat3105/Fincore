@@ -53,6 +53,20 @@ Rollback changes only the application image; it never reverses database migratio
 
 Every schema change must therefore remain compatible with the previous application image.
 
+## Backup and recovery drill
+
+Create a PostgreSQL snapshot and prove that it can be restored without modifying the running source database:
+
+```powershell
+.\scripts\backup-local-staging.ps1
+.\scripts\restore-local-staging.ps1 `
+  -BackupFile .\backups\local-staging\fincore_YYYYMMDD_HHMMSS.dump `
+  -TargetDatabase fincore_restore `
+  -RemoveAfterVerification
+```
+
+See the [backup and restore runbook](backup-restore.md) for checksum, integrity and incident requirements.
+
 ## Failure exercises
 
 - Add an invalid migration and confirm `migration` exits non-zero while FINCORE remains stopped.
