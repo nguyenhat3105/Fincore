@@ -11,6 +11,9 @@ build/
 logs/
 tmp/
 *.log
+backups/
+*.dump
+*.dump.sha256
 
 # Terraform local state and private inputs
 **/.terraform/
