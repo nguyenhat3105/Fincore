@@ -22,6 +22,9 @@ public final class DatabaseMigrationApplication {
 
         return Flyway.configure()
                 .dataSource(url, username, password)
+                .createSchemas(true)
+                .defaultSchema("fincore")
+                .schemas("fincore")
                 .cleanDisabled(true)
                 .validateMigrationNaming(true)
                 .load()

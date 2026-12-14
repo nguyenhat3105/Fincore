@@ -1,0 +1,38 @@
+spring:
+  datasource:
+    url: ${FINCORE_DB_URL}
+    username: ${FINCORE_DB_USERNAME}
+    password: ${FINCORE_DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${FINCORE_DB_MAX_POOL_SIZE:10}
+      minimum-idle: ${FINCORE_DB_MIN_IDLE:2}
+      connection-timeout: 30000
+  flyway:
+    enabled: ${SPRING_FLYWAY_ENABLED:false}
+  data:
+    redis:
+      host: ${FINCORE_REDIS_HOST}
+      port: ${FINCORE_REDIS_PORT:6379}
+      password: ${FINCORE_REDIS_PASSWORD}
+      timeout: 2s
+      ssl:
+        enabled: false
+  kafka:
+    bootstrap-servers: ${FINCORE_KAFKA_BOOTSTRAP_SERVERS:kafka:29092}
+    properties:
+      security.protocol: PLAINTEXT
+
+logging:
+  structured:
+    format:
+      console: logstash
+  level:
+    root: INFO
+    com.nguyencongnhat.fincore: INFO
+
+fincore:
+  security:
+    jwt:
+      issuer: ${FINCORE_JWT_ISSUER:fincore-local-staging}
+      access-token-ttl: ${FINCORE_JWT_ACCESS_TTL:PT15M}
+      secret: ${FINCORE_JWT_SECRET}
