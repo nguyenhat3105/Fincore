@@ -1,0 +1,74 @@
+name: Backup and restore drill
+
+on:
+  push:
+    branches: [main]
+    paths: &recovery-paths
+      - "src/main/resources/db/migration/**"
+      - "Dockerfile"
+      - "compose.staging.yml"
+      - ".env.staging.example"
+      - "scripts/backup-local-staging.ps1"
+      - "scripts/restore-local-staging.ps1"
+      - "scripts/verify-restored-database.ps1"
+      - "scripts/sql/verify-restored-database.sql"
+      - "scripts/smoke-test.sh"
+      - ".github/workflows/backup-restore.yml"
+  pull_request:
+    branches: [main]
+    paths: *recovery-paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-restore-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovery-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: compose.staging.yml
+      ENV_FILE: .env.staging.example
+      FINCORE_IMAGE: fincore:recovery-drill
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build recovery candidate
+        run: docker build -t "$FINCORE_IMAGE" .
+      - name: Start private dependencies
+        run: docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 240 postgres redis kafka
+      - name: Run migration gate
+        run: docker compose --env-file "$ENV_FILE" run --rm migration
+      - name: Start FINCORE
+        run: docker compose --env-file "$ENV_FILE" up -d --no-deps fincore
+      - name: Wait for application health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health | jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Create representative data
+        env:
+          FINCORE_BASE_URL: http://127.0.0.1:18080
+        run: bash scripts/smoke-test.sh
+      - name: Back up source database
+        shell: pwsh
+        run: ./scripts/backup-local-staging.ps1 -EnvFile $env:ENV_FILE
+      - name: Restore and verify snapshot
+        shell: pwsh
+        run: |
+          $backup = Get-ChildItem backups/local-staging/*.dump | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
+          if (-not $backup) { throw 'Recovery drill did not produce a backup.' }
+          ./scripts/restore-local-staging.ps1 -BackupFile $backup.FullName -TargetDatabase fincore_restore_ci -EnvFile $env:ENV_FILE -RemoveAfterVerification
+      - name: Collect container logs
+        if: failure()
+        run: docker compose --env-file "$ENV_FILE" logs --no-color --tail 300
+      - name: Remove recovery environment
+        if: always()
+        run: docker compose --env-file "$ENV_FILE" down --volumes --remove-orphans
