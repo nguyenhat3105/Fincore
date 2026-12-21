@@ -1,0 +1,140 @@
+name: Supply chain security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TRIVY_IMAGE: aquasec/trivy@sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+  SECURITY_IMAGE: fincore:security-${{ github.sha }}
+
+jobs:
+  scan:
+    name: Scan source, SBOM and image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate dependency SBOM
+        run: |
+          chmod +x gradlew
+          ./gradlew cyclonedxBom --no-daemon --console=plain
+
+      - name: Prepare report directory
+        run: mkdir -p build/reports/security
+
+      - name: Create filesystem SARIF report
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE:/workspace"
+          -v fincore-trivy-cache:/root/.cache/
+          "$TRIVY_IMAGE"
+          fs --scanners vuln,secret,misconfig
+          --timeout 15m
+          --skip-dirs /workspace/.git
+          --skip-dirs /workspace/.gradle
+          --skip-dirs /workspace/build
+          --skip-dirs /workspace/backups
+          --format sarif
+          --output /workspace/build/reports/security/trivy-filesystem.sarif
+          /workspace
+
+      - name: Gate critical filesystem findings
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE:/workspace"
+          -v fincore-trivy-cache:/root/.cache/
+          "$TRIVY_IMAGE"
+          fs --scanners vuln,secret,misconfig
+          --timeout 15m
+          --skip-dirs /workspace/.git
+          --skip-dirs /workspace/.gradle
+          --skip-dirs /workspace/build
+          --skip-dirs /workspace/backups
+          --severity CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          /workspace
+
+      - name: Gate critical dependency findings from SBOM
+        run: >-
+          docker run --rm
+          -v "$GITHUB_WORKSPACE:/workspace:ro"
+          -v fincore-trivy-cache:/root/.cache/
+          "$TRIVY_IMAGE"
+          sbom --timeout 15m --severity CRITICAL --ignore-unfixed --exit-code 1
+          /workspace/build/reports/cyclonedx-direct/bom.json
+
+      - name: Build candidate image
+        run: docker build -t "$SECURITY_IMAGE" .
+
+      - name: Create image SARIF report
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v "$GITHUB_WORKSPACE:/workspace"
+          -v fincore-trivy-cache:/root/.cache/
+          "$TRIVY_IMAGE"
+          image --scanners vuln,secret,misconfig
+          --timeout 15m
+          --format sarif
+          --output /workspace/build/reports/security/trivy-image.sarif
+          "$SECURITY_IMAGE"
+
+      - name: Gate critical image findings
+        run: >-
+          docker run --rm
+          -v /var/run/docker.sock:/var/run/docker.sock
+          -v fincore-trivy-cache:/root/.cache/
+          "$TRIVY_IMAGE"
+          image --scanners vuln,secret,misconfig
+          --timeout 15m
+          --severity CRITICAL
+          --ignore-unfixed
+          --exit-code 1
+          "$SECURITY_IMAGE"
+
+      - name: Upload filesystem scan to code scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          sarif_file: build/reports/security/trivy-filesystem.sarif
+          category: trivy-filesystem
+
+      - name: Upload image scan to code scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3
+        with:
+          sarif_file: build/reports/security/trivy-image.sarif
+          category: trivy-image
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-reports-${{ github.sha }}
+          path: build/reports/security
+          if-no-files-found: warn
+          retention-days: 30

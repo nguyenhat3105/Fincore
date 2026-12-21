@@ -49,6 +49,15 @@ jobs:
           TESTCONTAINERS_RYUK_DISABLED: "false"
         run: ./gradlew clean check bootJar --no-daemon --console=plain
 
+      - name: Generate CycloneDX SBOM
+        run: ./gradlew cyclonedxBom --no-daemon --console=plain
+
+      - name: Validate CycloneDX SBOM
+        run: >-
+          jq -e
+          '.bomFormat == "CycloneDX" and .metadata.component.name == "fincore" and (.components | length > 0)'
+          build/reports/cyclonedx-direct/bom.json
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,4 +86,15 @@ jobs:
           path: build/libs/fincore-*.jar
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload CycloneDX SBOM
+        if: success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom-${{ github.sha }}
+          path: |
+            build/reports/cyclonedx-direct/bom.json
+            build/reports/cyclonedx-direct/bom.xml
+          if-no-files-found: error
+          retention-days: 30
 
