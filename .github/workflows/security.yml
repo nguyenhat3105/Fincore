@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-      TRIVY_IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 # 0.77.0
+  TRIVY_IMAGE: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 # 0.77.0
   SECURITY_IMAGE: fincore:security-${{ github.sha }}
 
 jobs:
