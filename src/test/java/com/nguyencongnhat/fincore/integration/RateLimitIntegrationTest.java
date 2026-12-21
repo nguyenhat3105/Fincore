@@ -16,6 +16,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -68,6 +69,7 @@ class RateLimitIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void loginReturnsStandardHeadersAndTooManyRequests() {
+        rest.getRestTemplate().setRequestFactory(new SimpleClientHttpRequestFactory());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
         HttpEntity<String> request =

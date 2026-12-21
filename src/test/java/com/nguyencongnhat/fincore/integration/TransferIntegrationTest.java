@@ -54,7 +54,7 @@ class TransferIntegrationTest extends AbstractIntegrationTest {
 
         ResponseEntity<Map> insufficient =
                 transfer(senderToken, senderVnd, receiverVnd, 70_000, "VND", "p2p-002");
-        assertThat(insufficient.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+        assertThat(insufficient.getStatusCode().value()).isEqualTo(422);
         assertThat(insufficient.getBody()).containsEntry("code", "INSUFFICIENT_FUNDS");
 
         ResponseEntity<Map> self =
