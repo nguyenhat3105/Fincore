@@ -71,6 +71,8 @@ The [backup and restore runbook](docs/deployment/backup-restore.md) exercises ch
 
 The [software supply chain runbook](docs/deployment/software-supply-chain.md) covers pinned container bases, CycloneDX SBOMs, vulnerability gates, BuildKit attestations and keyless image signing.
 
+The [production readiness contract](docs/deployment/production-readiness.md) and [resilience drill](docs/deployment/resilience-drill.md) define probe behavior, graceful recovery and executable financial integrity checks.
+
 See the [Git workflow](docs/development/git-workflow.md) for branch, commit and pull-request conventions.
 
 ## Available endpoints
