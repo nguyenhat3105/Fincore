@@ -69,6 +69,8 @@ Without an AWS account, the same migration and release contract can be exercised
 
 The [backup and restore runbook](docs/deployment/backup-restore.md) exercises checksum-protected PostgreSQL recovery and financial integrity verification without overwriting the source database.
 
+The [software supply chain runbook](docs/deployment/software-supply-chain.md) covers pinned container bases, CycloneDX SBOMs, vulnerability gates, BuildKit attestations and keyless image signing.
+
 See the [Git workflow](docs/development/git-workflow.md) for branch, commit and pull-request conventions.
 
 ## Available endpoints
