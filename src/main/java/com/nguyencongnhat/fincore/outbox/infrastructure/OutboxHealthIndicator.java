@@ -15,6 +15,10 @@ class OutboxHealthIndicator implements HealthIndicator {
 
     @Override
     public Health health() {
-        return Health.up().withDetail("backlog", repository.backlogSize()).build();
+        try {
+            return Health.up().withDetail("backlog", repository.backlogSize()).build();
+        } catch (RuntimeException exception) {
+            return Health.down(exception).build();
+        }
     }
 }
