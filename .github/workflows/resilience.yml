@@ -1,0 +1,78 @@
+name: Resilience drill
+
+on:
+  push:
+    branches: [main]
+    paths: &resilience-paths
+      - "src/**"
+      - "Dockerfile"
+      - "compose.staging.yml"
+      - ".env.staging.example"
+      - "scripts/run-resilience-drill.ps1"
+      - "scripts/sql/verify-resilience.sql"
+      - "scripts/smoke-test.sh"
+      - ".github/workflows/resilience.yml"
+  pull_request:
+    branches: [main]
+    paths: *resilience-paths
+  workflow_dispatch:
+  schedule:
+    - cron: "30 20 * * 6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resilience-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMPOSE_FILE: compose.staging.yml
+      ENV_FILE: .env.staging.example
+      FINCORE_IMAGE: fincore:resilience-drill
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose model
+        run: docker compose --env-file "$ENV_FILE" config --quiet
+      - name: Build resilience candidate
+        run: docker build -t "$FINCORE_IMAGE" .
+      - name: Start private dependencies
+        run: docker compose --env-file "$ENV_FILE" up -d --wait --wait-timeout 240 postgres redis kafka
+      - name: Run migration gate
+        run: docker compose --env-file "$ENV_FILE" run --rm migration
+      - name: Start FINCORE
+        run: docker compose --env-file "$ENV_FILE" up -d --no-deps fincore
+      - name: Wait for readiness
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health/readiness | jq -e '.status == "UP"' >/dev/null; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Create representative data
+        env:
+          FINCORE_BASE_URL: http://127.0.0.1:18080
+        run: bash scripts/smoke-test.sh
+      - name: Run dependency and restart drills
+        shell: pwsh
+        run: ./scripts/run-resilience-drill.ps1 -EnvFile $env:ENV_FILE
+      - name: Upload resilience report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: resilience-report-${{ github.sha }}
+          path: build/reports/resilience/report.txt
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Collect container logs
+        if: failure()
+        run: docker compose --env-file "$ENV_FILE" logs --no-color --tail 300
+      - name: Remove resilience environment
+        if: always()
+        run: docker compose --env-file "$ENV_FILE" down --volumes --remove-orphans

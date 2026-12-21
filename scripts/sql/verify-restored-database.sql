@@ -6,6 +6,7 @@ DECLARE
     incomplete_transfers bigint;
     invalid_settlement_items bigint;
     invalid_outbox_events bigint;
+    stale_outbox_claims bigint;
 BEGIN
     SELECT count(*) INTO unbalanced_journals
     FROM (
@@ -53,6 +54,14 @@ BEGIN
        OR length(trim(event_type)) = 0;
     IF invalid_outbox_events > 0 THEN
         RAISE EXCEPTION '% outbox events have invalid identifiers', invalid_outbox_events;
+    END IF;
+
+    SELECT count(*) INTO stale_outbox_claims
+    FROM fincore.outbox_events
+    WHERE status = 'PROCESSING'
+      AND processing_started_at < current_timestamp - interval '5 minutes';
+    IF stale_outbox_claims > 0 THEN
+        RAISE EXCEPTION '% stale outbox claims found', stale_outbox_claims;
     END IF;
 END $$;
 
