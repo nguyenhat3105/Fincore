@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -124,8 +125,16 @@ class InfrastructureIntegrationTest extends AbstractIntegrationTest {
     void publicHealthEndpointIsUpWithoutExposingCredentials() {
         ResponseEntity<String> response =
                 restTemplate.getForEntity("/actuator/health", String.class);
+        ResponseEntity<String> liveness =
+                restTemplate.getForEntity("/actuator/health/liveness", String.class);
+        ResponseEntity<String> readiness =
+                restTemplate.getForEntity("/actuator/health/readiness", String.class);
 
         assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        assertThat(liveness.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(readiness.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(liveness.getBody()).contains("\"status\":\"UP\"");
+        assertThat(readiness.getBody()).contains("\"status\":\"UP\"");
         assertThat(response.getBody())
                 .contains("\"status\":\"UP\"")
                 .doesNotContain("fincore-test")

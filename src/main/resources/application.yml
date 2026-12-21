@@ -1,6 +1,8 @@
 spring:
   application:
     name: fincore
+  lifecycle:
+    timeout-per-shutdown-phase: ${FINCORE_SHUTDOWN_TIMEOUT:30s}
   profiles:
     default: local
   jpa:
@@ -45,6 +47,13 @@ management:
   endpoint:
     health:
       show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,redis,kafka,outbox
   health:
     db:
       enabled: true
