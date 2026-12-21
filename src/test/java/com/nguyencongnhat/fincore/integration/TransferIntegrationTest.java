@@ -112,19 +112,18 @@ class TransferIntegrationTest extends AbstractIntegrationTest {
                                             "USD",
                                             "concurrent-b"));
             List<Future<ResponseEntity<Map>>> futures = executor.invokeAll(calls);
-            List<HttpStatus> statuses =
+            List<Integer> statuses =
                     futures.stream()
                             .map(
                                     future -> {
                                         try {
-                                            return (HttpStatus) future.get().getStatusCode();
+                                            return future.get().getStatusCode().value();
                                         } catch (Exception exception) {
                                             throw new AssertionError(exception);
                                         }
                                     })
                             .toList();
-            assertThat(statuses)
-                    .containsExactlyInAnyOrder(HttpStatus.CREATED, HttpStatus.UNPROCESSABLE_ENTITY);
+            assertThat(statuses).containsExactlyInAnyOrder(201, 422);
         }
         assertThat(balance(senderToken, senderUsd)).isEqualTo(2_000);
         assertThat(balance(receiverToken, receiverUsd) + balance(thirdToken, thirdUsd))
