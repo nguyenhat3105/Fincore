@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.settlement.infrastructure.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.settlement.application.port.out.SettlementOutboxEventRecorder;
 import com.nguyencongnhat.fincore.settlement.domain.SettlementBatch;
 import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
@@ -11,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class JdbcSettlementOutboxEventRecorder implements SettlementOutboxEventRecorder {
@@ -57,7 +57,7 @@ class JdbcSettlementOutboxEventRecorder implements SettlementOutboxEventRecorder
                     Timestamp.from(batch.closedAt()),
                     KafkaInfrastructureConfig.SETTLEMENT_EVENTS_TOPIC,
                     batch.id().toString());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("settlement event serialization failed", exception);
         }
     }

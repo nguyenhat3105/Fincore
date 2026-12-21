@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.settlement.infrastructure.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.settlement.application.TransferCompletedEvent;
 import com.nguyencongnhat.fincore.settlement.application.port.in.IngestTransferCompletedUseCase;
 import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
@@ -16,6 +14,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 @ConditionalOnProperty(

@@ -1,6 +1,5 @@
 package com.nguyencongnhat.fincore.reconciliation.infrastructure.persistence;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.reconciliation.application.*;
 import com.nguyencongnhat.fincore.reconciliation.application.port.out.ReconciliationRepository;
 import java.sql.Timestamp;
@@ -11,6 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import tools.jackson.databind.ObjectMapper;
 
 @Repository
 class JdbcReconciliationRepositoryAdapter implements ReconciliationRepository {

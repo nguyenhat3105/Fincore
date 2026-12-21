@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.payout.infrastructure.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.payout.application.port.out.PayoutOutboxRecorder;
 import com.nguyencongnhat.fincore.payout.domain.PayoutInstruction;
 import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
@@ -12,6 +10,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class JdbcPayoutOutboxRecorder implements PayoutOutboxRecorder {
@@ -92,7 +92,7 @@ class JdbcPayoutOutboxRecorder implements PayoutOutboxRecorder {
                     Timestamp.from(now),
                     KafkaInfrastructureConfig.PAYOUT_EVENTS_TOPIC,
                     payout.settlementBatchId().toString());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("payout event serialization failed", exception);
         }
     }

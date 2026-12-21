@@ -31,7 +31,7 @@ class LayeredArchitectureTest {
                 .resideInAnyPackage(
                         "org.springframework..",
                         "jakarta.persistence..",
-                        "com.fasterxml.jackson..",
+                        "tools.jackson..",
                         "..api..",
                         "..application..",
                         "..infrastructure..")

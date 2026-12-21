@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.payout.infrastructure.messaging;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.payout.application.SettlementBatchReadyEvent;
 import com.nguyencongnhat.fincore.payout.application.port.in.IngestSettlementBatchReadyUseCase;
 import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
@@ -15,6 +13,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class SettlementReadyConsumer {

@@ -2,7 +2,6 @@ package com.nguyencongnhat.fincore.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.outbox.application.OutboxPublisher;
 import com.nguyencongnhat.fincore.outbox.application.port.out.OutboxRepository;
 import com.nguyencongnhat.fincore.outbox.domain.OutboxEvent;
@@ -19,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import tools.jackson.databind.ObjectMapper;
 
 @Testcontainers(disabledWithoutDocker = true)
 class OutboxKafkaIntegrationTest extends AbstractIntegrationTest {

@@ -2,7 +2,6 @@ package com.nguyencongnhat.fincore.shared.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
+import tools.jackson.databind.ObjectMapper;
 
 class RateLimitFilterTest {
     @Test
@@ -68,7 +68,7 @@ class RateLimitFilterTest {
                 properties,
                 limiter,
                 new ClientIdentityResolver(false),
-                new ObjectMapper().findAndRegisterModules(),
+                new ObjectMapper(),
                 new SimpleMeterRegistry(),
                 Clock.systemUTC());
     }

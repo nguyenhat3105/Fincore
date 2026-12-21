@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.reconciliation.infrastructure.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.reconciliation.application.DiscrepancyView;
 import com.nguyencongnhat.fincore.reconciliation.application.ReconciliationRunView;
 import com.nguyencongnhat.fincore.reconciliation.application.port.out.ReconciliationOutboxRecorder;
@@ -13,6 +11,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class JdbcReconciliationOutboxRecorder implements ReconciliationOutboxRecorder {
@@ -93,7 +93,7 @@ class JdbcReconciliationOutboxRecorder implements ReconciliationOutboxRecorder {
                     Timestamp.from(now),
                     KafkaInfrastructureConfig.RECONCILIATION_EVENTS_TOPIC,
                     aggregateId.toString());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("reconciliation event serialization failed", e);
         }
     }

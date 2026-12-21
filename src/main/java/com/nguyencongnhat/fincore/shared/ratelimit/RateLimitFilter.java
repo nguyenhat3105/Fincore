@@ -1,6 +1,5 @@
 package com.nguyencongnhat.fincore.shared.ratelimit;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.shared.api.ApiErrorResponse;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.FilterChain;
@@ -15,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
+import tools.jackson.databind.ObjectMapper;
 
 public final class RateLimitFilter extends OncePerRequestFilter {
     private static final Logger LOGGER = LoggerFactory.getLogger(RateLimitFilter.class);

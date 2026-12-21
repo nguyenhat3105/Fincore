@@ -1,7 +1,8 @@
 package com.nguyencongnhat.fincore.webhook.infrastructure;
 
 import com.nguyencongnhat.fincore.webhook.application.port.out.WebhookRepository;
-import org.springframework.boot.actuate.health.*;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 @Component("webhookDelivery")

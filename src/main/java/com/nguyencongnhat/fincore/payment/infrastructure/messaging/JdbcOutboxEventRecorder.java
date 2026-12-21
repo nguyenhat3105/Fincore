@@ -1,7 +1,5 @@
 package com.nguyencongnhat.fincore.payment.infrastructure.messaging;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nguyencongnhat.fincore.payment.application.port.out.OutboxEventRecorder;
 import com.nguyencongnhat.fincore.payment.domain.Transfer;
 import com.nguyencongnhat.fincore.shared.config.KafkaInfrastructureConfig;
@@ -11,6 +9,8 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 class JdbcOutboxEventRecorder implements OutboxEventRecorder {
@@ -57,7 +57,7 @@ class JdbcOutboxEventRecorder implements OutboxEventRecorder {
                     Timestamp.from(transfer.completedAt()),
                     KafkaInfrastructureConfig.TRANSFER_EVENTS_TOPIC,
                     transfer.id().value().toString());
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("transfer event serialization failed", exception);
         }
     }
