@@ -14,6 +14,8 @@ FINCORE treats PostgreSQL as the source of truth and uses transactional outbox d
 | Kafka | Business transactions commit with an outbox row. Publication retries after Kafka recovers. |
 | Webhooks | Delivery uses bounded connect/request timeouts and persisted exponential retry state. |
 
+Local staging bounds database connection acquisition to five seconds so readiness can report an outage before the orchestrator probe deadline. Production must keep the application connection timeout below the platform health-check timeout.
+
 ## Data invariants
 
 - Every journal has equal debit and credit totals.

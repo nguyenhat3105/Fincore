@@ -27,7 +27,7 @@ function Invoke-Compose([string[]]$Arguments) {
 
 function Get-ProbeStatus([string]$Probe) {
     try {
-        $response = Invoke-RestMethod "$BaseUrl/actuator/health/$Probe" -TimeoutSec 5
+        $response = Invoke-RestMethod "$BaseUrl/actuator/health/$Probe" -TimeoutSec 20
         return [string]$response.status
     } catch {
         if ($_.Exception.Response -and $_.Exception.Response.StatusCode.value__ -eq 503) {
